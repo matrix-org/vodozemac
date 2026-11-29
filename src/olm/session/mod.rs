@@ -33,7 +33,7 @@ use root_key::RemoteRootKey;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 #[cfg(feature = "low-level-api")]
-use zeroize::Zeroize;
+use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use super::{
     SessionConfig,
@@ -211,6 +211,7 @@ impl Debug for Session {
 /// so moving the value around does not leave copies of the key material behind
 /// on the stack.
 #[cfg(feature = "low-level-api")]
+#[derive(Zeroize, ZeroizeOnDrop)]
 pub struct ActiveSendingState {
     /// Current root key `R_i` of the active sender chain.
     pub root_key: Box<[u8; 32]>,
@@ -220,15 +221,6 @@ pub struct ActiveSendingState {
     pub chain_index: u64,
     /// Secret part of our local ratchet key `T_i`.
     pub ratchet_key: Box<[u8; 32]>,
-}
-
-#[cfg(feature = "low-level-api")]
-impl Drop for ActiveSendingState {
-    fn drop(&mut self) {
-        self.root_key.zeroize();
-        self.chain_key.zeroize();
-        self.ratchet_key.zeroize();
-    }
 }
 
 #[cfg(feature = "low-level-api")]
@@ -287,9 +279,9 @@ impl Session {
     /// let mut session = Session::from_root_key_material(
     ///     SessionConfig::version_1(),
     ///     session_keys,
-    ///     root_key,
-    ///     chain_key,
-    ///     ratchet_key_secret,
+    ///     &root_key,
+    ///     &chain_key,
+    ///     &ratchet_key_secret,
     /// );
     ///
     /// // `session` is now a ready-to-use Olm sender.
@@ -301,15 +293,21 @@ impl Session {
     pub fn from_root_key_material(
         config: SessionConfig,
         session_keys: SessionKeys,
-        root_key: [u8; 32],
-        chain_key: [u8; 32],
-        ratchet_key_secret: [u8; 32],
+        root_key: &[u8; 32],
+        chain_key: &[u8; 32],
+        ratchet_key_secret: &[u8; 32],
     ) -> Self {
+        let mut root_key_box = Box::new([0u8; 32]);
+        root_key_box.copy_from_slice(root_key);
+        let mut chain_key_box = Box::new([0u8; 32]);
+        chain_key_box.copy_from_slice(chain_key);
+
         let sending_ratchet = DoubleRatchet::active_from_root_key_material(
-            root_key::RootKey::new(Box::new(root_key)),
-            chain_key::ChainKey::new(Box::new(chain_key)),
-            ratchet::RatchetKey::from(crate::Curve25519SecretKey::from_slice(&ratchet_key_secret)),
+            root_key::RootKey::new(root_key_box),
+            chain_key::ChainKey::new(chain_key_box),
+            ratchet::RatchetKey::from(crate::Curve25519SecretKey::from_slice(ratchet_key_secret)),
         );
+
         Self { session_keys, sending_ratchet, receiving_chains: ChainStore::new(), config }
     }
 
@@ -1047,9 +1045,9 @@ mod test {
         let session = Session::from_root_key_material(
             SessionConfig::version_1(),
             session_keys,
-            root_key,
-            chain_key,
-            ratchet_key_secret,
+            &root_key,
+            &chain_key,
+            &ratchet_key_secret,
         );
 
         let state = session
@@ -1088,9 +1086,9 @@ mod test {
         let mut sender = Session::from_root_key_material(
             SessionConfig::version_1(),
             session_keys(),
-            root_key,
-            chain_key,
-            ratchet_key_secret,
+            &root_key,
+            &chain_key,
+            &ratchet_key_secret,
         );
         let ratchet_key =
             Curve25519PublicKey::from(&Curve25519SecretKey::from_slice(&ratchet_key_secret));
@@ -1145,9 +1143,9 @@ mod test {
         let mut fresh_sender = Session::from_root_key_material(
             SessionConfig::version_1(),
             session_keys(),
-            root_key,
-            chain_key,
-            ratchet_key_secret,
+            &root_key,
+            &chain_key,
+            &ratchet_key_secret,
         );
         assert!(wrong.decrypt(&fresh_sender.encrypt("ten").unwrap()).is_err());
     }
