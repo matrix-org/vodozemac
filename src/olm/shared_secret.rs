@@ -24,7 +24,7 @@
 //! "OLM_ROOT" as the info.
 //!
 //! ```text
-//!     S = ECDH(Ia, Eb) || ECDH(Ea, Ib) || ECDH (Ea, Eb)
+//!     S = ECDH(Ia, Eb) || ECDH(Ea, Ib) || ECDH(Ea, Eb)
 //!
 //!     R0, C0,0 = HKDF(0, S, "OLM_ROOT", 64)
 //! ```

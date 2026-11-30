@@ -21,16 +21,16 @@ use crate::{Curve25519PublicKey, KeyError, base64_decode, base64_encode};
 /// The error type for the ECIES message decoding failures.
 #[derive(Debug, Error)]
 pub enum MessageDecodeError {
-    /// The initial message could not have been decoded, it's missing the `|`
+    /// The initial message could not be decoded, it's missing the `|`
     /// separator.
     #[error("The initial message is missing the | separator")]
     MissingSeparator,
-    /// The initial message could not have been decoded, the embedded Curve25519
+    /// The initial message could not be decoded, the embedded Curve25519
     /// key is malformed.
-    #[error("The embedded ephemeral Curve25519 key could not have been decoded: {0:?}")]
+    #[error("The embedded ephemeral Curve25519 key could not be decoded: {0:?}")]
     KeyError(#[from] KeyError),
     /// The ciphertext is not valid base64.
-    #[error("The ciphertext could not have been decoded from a base64 string: {0:?}")]
+    #[error("The ciphertext could not be decoded from a base64 string: {0:?}")]
     Base64(#[from] base64::DecodeError),
 }
 
@@ -61,7 +61,7 @@ impl InitialMessage {
         format!("{ciphertext}|{key}")
     }
 
-    /// Attempt do decode a string into a [`InitialMessage`].
+    /// Attempt to decode a string into an [`InitialMessage`].
     pub fn decode(message: &str) -> Result<Self, MessageDecodeError> {
         match message.split_once('|') {
             Some((ciphertext, key)) => {
@@ -75,7 +75,7 @@ impl InitialMessage {
     }
 }
 
-/// An encrypted message a [`EstablishedEcies`] channel has sent.
+/// An encrypted message an [`EstablishedEcies`] channel has sent.
 #[derive(Debug)]
 pub struct Message {
     /// The ciphertext of the message.
@@ -90,7 +90,7 @@ impl Message {
         base64_encode(&self.ciphertext)
     }
 
-    /// Attempt do decode a base64 string into a [`Message`].
+    /// Attempt to decode a base64 string into a [`Message`].
     pub fn decode(message: &str) -> Result<Self, MessageDecodeError> {
         Ok(Self { ciphertext: base64_decode(message)? })
     }

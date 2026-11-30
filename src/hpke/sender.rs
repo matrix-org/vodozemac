@@ -70,7 +70,7 @@ impl HpkeSenderChannel {
     ///
     /// After the channel has been established, we can encrypt messages to send
     /// to the other side. The other side uses the initial message to
-    /// establishes the same channel on its side.
+    /// establish the same channel on its side.
     pub fn establish_channel(
         self,
         their_public_key: Curve25519PublicKey,
@@ -112,8 +112,8 @@ fn convert_public_key(
         .expect("Converting the Dalek public key to the HPKE public key should always work")
 }
 
-/// Convert a EncappedKey from the HPKE crate to our own Curve25519 public key
-/// type.
+/// Convert an `EncappedKey` from the HPKE crate to our own Curve25519 public
+/// key type.
 fn convert_encapsulated_key(
     encapsulated_key: <X25519HkdfSha256 as hpke::Kem>::EncappedKey,
 ) -> Curve25519PublicKey {
@@ -126,7 +126,7 @@ fn convert_encapsulated_key(
 /// The unidirectional HPKE sender channel.
 ///
 /// This channel is created when we seal the initial plaintext and we wait for
-/// the initial response. from the other side.
+/// the initial response from the other side.
 pub struct UnidirectionalSenderChannel(UnidirectionalHpkeChannel<AeadCtxS<Aead, Kdf, Kem>>);
 
 impl std::fmt::Debug for UnidirectionalSenderChannel {

@@ -63,7 +63,7 @@ impl Message {
         self.version
     }
 
-    /// Try to decode the given byte slice as a Olm [`Message`].
+    /// Try to decode the given byte slice as an Olm [`Message`].
     ///
     /// The expected format of the byte array is described in the
     /// [`Message::to_bytes()`] method.
@@ -97,7 +97,7 @@ impl Message {
         message
     }
 
-    /// Try to decode the given string as a Olm [`Message`].
+    /// Try to decode the given string as an Olm [`Message`].
     ///
     /// The string needs to be a base64 encoded byte array that follows the
     /// format described in the [`Message::to_bytes()`] method.

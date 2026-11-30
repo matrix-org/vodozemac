@@ -63,15 +63,15 @@ pub enum DecryptionError {
 
     /// The length of the message authentication code of the message did not
     /// match our expected length.
-    #[error("Failed decrypting Olm message, invalid MAC length: expected {0}, got {1}")]
+    #[error("Failed decrypting Megolm message, invalid MAC length: expected {0}, got {1}")]
     InvalidMACLength(usize, usize),
 
     /// The ciphertext of the message isn't padded correctly.
     #[error("Failed decrypting Megolm message, invalid padding")]
     InvalidPadding(#[from] UnpadError),
 
-    /// The session is missing the correct message key to decrypt the message,
-    /// The Session has been ratcheted forwards and the message key isn't
+    /// The session is missing the correct message key to decrypt the message;
+    /// the session has been ratcheted forwards and the message key isn't
     /// available anymore.
     #[error(
         "The message was encrypted using an unknown message index, \

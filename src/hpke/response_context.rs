@@ -14,10 +14,10 @@
 
 //! Support for bidirectional communication in a HPKE channel.
 //!
-//! The scheme implemented here is described in the oblivous HTTP RFC in
+//! The scheme implemented here is described in the oblivious HTTP RFC in
 //! [section 4.4]. The one difference from the oblivious HTTP RFC is that we
-//! construct a HPKE context from the key and nonce we derive using the oblivous
-//! HTTP scheme instead of directly encrypting a message.
+//! construct a HPKE context from the key and nonce we derive using the
+//! oblivious HTTP scheme instead of directly encrypting a message.
 //!
 //! [section 4.4]: https://www.rfc-editor.org/rfc/rfc9458#name-encapsulation-of-responses
 

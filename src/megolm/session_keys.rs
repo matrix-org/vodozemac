@@ -29,11 +29,11 @@ use crate::{Ed25519PublicKey, Ed25519Signature, SignatureError};
 /// `ExportedSessionKey` decoding.
 #[derive(Debug, Error)]
 pub enum SessionKeyDecodeError {
-    /// The encoded session key had a unsupported version.
-    #[error("The session key had a invalid version, expected {0}, got {1}")]
+    /// The encoded session key had an unsupported version.
+    #[error("The session key had an invalid version, expected {0}, got {1}")]
     Version(u8, u8),
     /// The encoded session key didn't contain enough data to be decoded.
-    #[error("The session key was too short {0}")]
+    #[error("The session key was too short: {0}")]
     Read(#[from] std::io::Error),
     /// The encoded session key wasn't valid base64.
     #[error("The session key wasn't valid base64: {0}")]
@@ -198,13 +198,15 @@ impl<'de> Deserialize<'de> for ExportedSessionKey {
 ///
 /// Uses the session-sharing format described in the [Olm spec].
 ///
+/// ```text
 /// +---+----+--------+--------+--------+--------+------+-----------+
 /// | V | i  | R(i,0) | R(i,1) | R(i,2) | R(i,3) | Kpub | Signature |
 /// +---+----+--------+--------+--------+--------+------+-----------+
-/// 0   1    5        37       69      101      133    165         229   bytes
+/// 0   1    5        37       69       101      133    165         229   bytes
+/// ```
 ///
 /// The version byte, V, is "\x02".
-/// This is followed by the ratchet index, iii, which is encoded as a
+/// This is followed by the ratchet index, i, which is encoded as a
 /// big-endian 32-bit integer; the 128 bytes of the ratchet; and the public
 /// part of the Ed25519 keypair.
 ///
