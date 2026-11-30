@@ -205,7 +205,7 @@ pub struct BidirectionalCreationResult<T> {
 
 /// A fully established HPKE channel.
 ///
-/// This channel allows full bidirecional communication with the other side.
+/// This channel allows full bidirectional communication with the other side.
 pub struct EstablishedHpkeChannel {
     /// Our own Curve25519 public key which was used to establish the HPKE
     /// channel.

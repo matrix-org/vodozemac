@@ -121,7 +121,7 @@
 //! # Pickling
 //!
 //! vodozemac supports serializing its entire internal state into a form
-//! a "pickle". The state can subsequently be restored from such a pickle
+//! called a "pickle". The state can subsequently be restored from such a pickle
 //! ("unpickled") in order to continue operation. This is used to support some
 //! Matrix features like device dehydration.
 //!
@@ -195,7 +195,7 @@
 //! instead call the `.pickle()` method to obtain a special serializable struct.
 //! This struct *does* implement `Serialize` and can therefore be serialized
 //! into any format supported by `serde`. To get back to the original struct
-//! from such as serializable struct, just call `.unpickle()`.
+//! from such a serializable struct, just call `.unpickle()`.
 //!
 //! ```rust
 //! use anyhow::Result;
@@ -239,7 +239,7 @@ pub enum PickleError {
     /// The pickle wasn't valid base64.
     #[error("The pickle wasn't valid base64: {0}")]
     Base64(#[from] base64::DecodeError),
-    /// The encrypted pickle could not have been decrypted.
+    /// The encrypted pickle could not be decrypted.
     #[error("The pickle couldn't be decrypted: {0}")]
     Decryption(#[from] cipher::DecryptionError),
     /// The serialized vodozemac object couldn't be deserialized.
@@ -254,13 +254,13 @@ pub enum LibolmPickleError {
     /// The pickle is missing a valid version.
     #[error("The pickle doesn't contain a version")]
     MissingVersion,
-    /// The pickle has a unsupported version.
+    /// The pickle has an unsupported version.
     #[error("The pickle uses an unsupported version, expected {0}, got {1}")]
     Version(u32, u32),
     /// The pickle wasn't valid base64.
     #[error("The pickle wasn't valid base64: {0}")]
     Base64(#[from] Base64DecodeError),
-    /// The pickle could not have been decrypted.
+    /// The pickle could not be decrypted.
     #[error("The pickle couldn't be decrypted: {0}")]
     Decryption(#[from] cipher::DecryptionError),
     /// The pickle contains an invalid public key.
@@ -285,7 +285,7 @@ pub enum DehydratedDeviceError {
     /// The pickle is missing a valid version.
     #[error("The pickle doesn't contain a version")]
     MissingVersion,
-    /// The pickle has a unsupported version.
+    /// The pickle has an unsupported version.
     #[error("The pickle uses an unsupported version, expected {0}, got {1}")]
     Version(u32, u32),
     /// Invalid nonce.
@@ -294,7 +294,7 @@ pub enum DehydratedDeviceError {
     /// The pickle wasn't valid base64.
     #[error("The pickle wasn't valid base64: {0}")]
     Base64(#[from] Base64DecodeError),
-    /// The pickle could not have been decrypted.
+    /// The pickle could not be decrypted.
     #[error("The pickle couldn't be decrypted: {0}")]
     Decryption(#[from] chacha20poly1305::aead::Error),
     /// There was an error with the libolm pickle format
@@ -318,7 +318,7 @@ pub enum DecodeError {
     /// The message doesn't have enough data to be correctly decoded.
     #[error("The message was too short, it didn't contain a valid payload")]
     MessageTooShort(usize),
-    /// The message has a unsupported version.
+    /// The message has an unsupported version.
     #[error("The message didn't have a valid version, expected {0}, got {1}")]
     InvalidVersion(u8, u8),
     /// An embedded public key couldn't be decoded.

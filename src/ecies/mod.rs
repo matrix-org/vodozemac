@@ -202,7 +202,7 @@ impl Ecies {
     ///
     /// After the channel has been established, we can encrypt messages to send
     /// to the other side. The other side uses the initial message to
-    /// establishes the same channel on its side.
+    /// establish the same channel on its side.
     pub fn establish_outbound_channel(
         self,
         their_public_key: Curve25519PublicKey,
@@ -230,7 +230,7 @@ impl Ecies {
         }
     }
 
-    /// Create a [`EstablishedEcies`] from an [`InitialMessage`] encrypted by
+    /// Create an [`EstablishedEcies`] from an [`InitialMessage`] encrypted by
     /// the other side.
     pub fn establish_inbound_channel(
         self,

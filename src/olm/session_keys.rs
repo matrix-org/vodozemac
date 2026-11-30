@@ -19,7 +19,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{Curve25519PublicKey, utilities::base64_encode};
 
-/// The set of keys that were used to establish the Olm Session,
+/// The set of keys that were used to establish the Olm Session.
 #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Decode)]
 pub struct SessionKeys {
     /// The long-term [`Curve25519PublicKey`] of the session initiator.

@@ -14,11 +14,12 @@
 
 //! ☣️  Compat support for libolm's PkEncryption and PkDecryption
 //!
-//! This implements the `m.megolm_backup.v1.curve25519-aes-sha2` described in
-//! the Matrix [spec]. This is a hybrid encryption scheme utilizing Curve25519
-//! and AES-CBC. X25519 ECDH is performed between an ephemeral key pair and a
-//! long-lived backup key pair to establish a shared secret, from which
-//! symmetric encryption and message authentication (MAC) keys are derived.
+//! This implements the `m.megolm_backup.v1.curve25519-aes-sha2` algorithm
+//! described in the Matrix [spec]. This is a hybrid encryption scheme utilizing
+//! Curve25519 and AES-CBC. X25519 ECDH is performed between an ephemeral key
+//! pair and a long-lived backup key pair to establish a shared secret, from
+//! which symmetric encryption and message authentication (MAC) keys are
+//! derived.
 //!
 //! **WARNING**: Please note the algorithm contains a critical flaw and does not
 //! provide authentication of the ciphertext.
@@ -193,7 +194,7 @@ impl PkDecryption {
     /// Pickle a [`PkDecryption`] into a libolm pickle format.
     ///
     /// This pickle can be restored using the
-    /// `[PkDecryption::from_libolm_pickle]` method, or can be used in the
+    /// [`PkDecryption::from_libolm_pickle`] method, or can be used in the
     /// [`libolm`] C library.
     ///
     /// The pickle will be encrypted using the pickle key.

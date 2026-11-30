@@ -12,6 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//! Hazmat functions related to OLM.
+//! Hazmat types related to Olm.
 
 pub use crate::olm::session::message_key::MessageKey;

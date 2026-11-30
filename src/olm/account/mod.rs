@@ -49,7 +49,7 @@ use crate::{
 
 const PUBLIC_MAX_ONE_TIME_KEYS: usize = 50;
 
-/// Error describing failure modes when creating a Olm [`Session`] from an
+/// Error describing failure modes when creating an Olm [`Session`] from an
 /// incoming Olm message.
 #[derive(Error, Debug)]
 pub enum SessionCreationError {
@@ -59,7 +59,7 @@ pub enum SessionCreationError {
     #[error("The pre-key message contained an unknown one-time key: {0}")]
     MissingOneTimeKey(Curve25519PublicKey),
     /// The pre-key message contains a Curve25519 identity key that doesn't
-    /// match to the identity key that was given.
+    /// match the identity key that was given.
     #[error(
         "The given identity key doesn't match the one in the pre-key message: \
         expected {0}, got {1}"
@@ -100,7 +100,7 @@ pub enum SessionCreationError {
 pub struct IdentityKeys {
     /// The Ed25519 key, used for signing.
     pub ed25519: Ed25519PublicKey,
-    /// The Curve25519 key, used for to establish shared secrets.
+    /// The Curve25519 key, used to establish shared secrets.
     pub curve25519: Curve25519PublicKey,
 }
 
@@ -327,12 +327,12 @@ impl Account {
         }
     }
 
-    /// Generates the supplied number of one time keys.
+    /// Generates the supplied number of one-time keys.
     /// Returns the public parts of the one-time keys that were created and
     /// discarded.
     ///
     /// Our one-time key store inside the [`Account`] has a limited amount of
-    /// places for one-time keys, If we try to generate new ones while the store
+    /// places for one-time keys. If we try to generate new ones while the store
     /// is completely populated, the oldest one-time keys will get discarded
     /// to make place for new ones.
     pub fn generate_one_time_keys(&mut self, count: usize) -> OneTimeKeyGenerationResult {
@@ -341,8 +341,8 @@ impl Account {
 
     /// Get the number of one-time keys we have stored locally.
     ///
-    /// This will be equal or greater to the number of one-time keys we have
-    /// published. Each time a new [`Session`] is created using the
+    /// This will be equal to or greater than the number of one-time keys we
+    /// have published. Each time a new [`Session`] is created using the
     /// [`Account::create_inbound_session()`] a one-time key will be used up
     /// and removed.
     pub fn stored_one_time_key_count(&self) -> usize {
@@ -610,8 +610,6 @@ pub struct AccountPickle {
     fallback_keys: FallbackKeys,
 }
 
-/// A format suitable for serialization which implements [`serde::Serialize`]
-/// and [`serde::Deserialize`]. Obtainable by calling [`Account::pickle`].
 impl AccountPickle {
     /// Serialize and encrypt the pickle using the given key.
     ///

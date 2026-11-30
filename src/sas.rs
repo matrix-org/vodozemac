@@ -18,7 +18,7 @@
 //! key agreement handshake. A core part of key agreement in [ZRTP] is the
 //! *hash commitment*: the party that begins the key sharing process sends
 //! a *hash* of their part of the Diffie-Hellman exchange but does not send the
-//! part itself exchange until they had received the other party’s part.
+//! part itself until they have received the other party’s part.
 //!
 //! The verification process can be used to verify the Ed25519 identity key of
 //! an [`Account`].
@@ -134,7 +134,7 @@ impl std::fmt::Debug for EstablishedSas {
     }
 }
 
-/// Bytes generated from an shared secret that can be used as the short auth
+/// Bytes generated from a shared secret that can be used as the short auth
 /// string.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SasBytes {
@@ -142,8 +142,8 @@ pub struct SasBytes {
 }
 
 impl SasBytes {
-    /// Get the index of 7 emojis that can be presented to users to perform the
-    /// key verification
+    /// Get the indices of 7 emojis that can be presented to users to perform
+    /// the key verification.
     ///
     /// The table that maps the index to an emoji can be found in the [spec].
     ///
@@ -153,7 +153,7 @@ impl SasBytes {
     }
 
     /// Get the three decimal numbers that can be presented to users to perform
-    /// the key verification, as described in the [spec]
+    /// the key verification, as described in the [spec].
     ///
     /// [spec]: https://spec.matrix.org/unstable/client-server-api/#sas-method-emoji
     pub fn decimals(&self) -> (u16, u16, u16) {
@@ -307,9 +307,8 @@ impl EstablishedSas {
     /// Calculate a MAC for the given input using the info string as additional
     /// data.
     ///
-    ///
     /// This should be used to calculate a MAC of the ed25519 identity key of an
-    /// [`Account`]
+    /// [`Account`].
     ///
     /// The MAC is returned as a base64 encoded string.
     ///

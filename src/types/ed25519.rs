@@ -201,7 +201,7 @@ impl Default for Ed25519Keypair {
 pub struct Ed25519SecretKey(Box<SigningKey>);
 
 impl Ed25519SecretKey {
-    /// The number of bytes a Ed25519 secret key has.
+    /// The number of bytes an Ed25519 secret key has.
     pub const LENGTH: usize = ed25519_dalek::SECRET_KEY_LENGTH;
 
     const BASE64_LENGTH: usize = 43;
@@ -224,7 +224,7 @@ impl Ed25519SecretKey {
         Box::new(self.0.to_bytes())
     }
 
-    /// Try to create a `Ed25519SecretKey` from a slice of bytes.
+    /// Try to create an `Ed25519SecretKey` from a slice of bytes.
     pub fn from_slice(bytes: &[u8; 32]) -> Self {
         Self(Box::new(SigningKey::from_bytes(bytes)))
     }
@@ -245,7 +245,7 @@ impl Ed25519SecretKey {
         ret
     }
 
-    /// Try to create a `Ed25519SecretKey` from a base64 encoded string.
+    /// Try to create an `Ed25519SecretKey` from a base64 encoded string.
     pub fn from_base64(input: &str) -> Result<Self, crate::KeyError> {
         if input.len() != Self::BASE64_LENGTH && input.len() != Self::PADDED_BASE64_LENGTH {
             Err(crate::KeyError::InvalidKeyLength {
@@ -347,13 +347,13 @@ impl SecretKeys {
 pub struct Ed25519PublicKey(VerifyingKey);
 
 impl Ed25519PublicKey {
-    /// The number of bytes a Ed25519 public key has.
+    /// The number of bytes an Ed25519 public key has.
     pub const LENGTH: usize = PUBLIC_KEY_LENGTH;
 
     const BASE64_LENGTH: usize = 43;
     const PADDED_BASE64_LENGTH: usize = 44;
 
-    /// Try to create a `Ed25519PublicKey` from a slice of bytes.
+    /// Try to create an `Ed25519PublicKey` from a slice of bytes.
     pub fn from_slice(bytes: &[u8; 32]) -> Result<Self, crate::KeyError> {
         Ok(Self(VerifyingKey::from_bytes(bytes).map_err(SignatureError::from)?))
     }
@@ -363,7 +363,7 @@ impl Ed25519PublicKey {
         self.0.as_bytes()
     }
 
-    /// Instantiate a Ed25519PublicKey public key from an unpadded base64
+    /// Instantiate an `Ed25519PublicKey` from an unpadded base64
     /// representation.
     pub fn from_base64(input: &str) -> Result<Self, crate::KeyError> {
         if input.len() != Self::BASE64_LENGTH && input.len() != Self::PADDED_BASE64_LENGTH {
@@ -394,7 +394,7 @@ impl Ed25519PublicKey {
         }
     }
 
-    /// Serialize a Ed25519PublicKey public key to an unpadded base64
+    /// Serialize an `Ed25519PublicKey` to an unpadded base64
     /// representation.
     pub fn to_base64(&self) -> String {
         base64_encode(self.as_bytes())
@@ -441,15 +441,15 @@ impl std::fmt::Debug for Ed25519PublicKey {
 pub struct Ed25519Signature(pub(crate) Signature);
 
 impl Ed25519Signature {
-    /// The number of bytes a Ed25519 signature has.
+    /// The number of bytes an Ed25519 signature has.
     pub const LENGTH: usize = SIGNATURE_LENGTH;
 
-    /// Try to create a `Ed25519Signature` from a slice of bytes.
+    /// Try to create an `Ed25519Signature` from a slice of bytes.
     pub fn from_slice(bytes: &[u8]) -> Result<Self, SignatureError> {
         Ok(Self(Signature::try_from(bytes)?))
     }
 
-    /// Try to create a `Ed25519Signature` from an unpadded base64
+    /// Try to create an `Ed25519Signature` from an unpadded base64
     /// representation.
     pub fn from_base64(signature: &str) -> Result<Self, SignatureError> {
         Ok(Self(Signature::try_from(base64_decode(signature)?.as_slice())?))

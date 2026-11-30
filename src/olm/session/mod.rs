@@ -148,7 +148,7 @@ impl Default for ChainStore {
 /// An Olm session represents one end of an encrypted communication channel
 /// between two participants.
 ///
-/// A session enables enables the session owner to encrypt messages intended
+/// A session enables the session owner to encrypt messages intended
 /// for, and decrypt messages sent by, the other participant of the channel.
 ///
 /// Olm sessions have two important properties:

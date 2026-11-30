@@ -83,8 +83,8 @@ impl HpkeRecipientChannel {
         Self { secret_key, public_key, application_info_prefix: info.to_owned() }
     }
 
-    /// Create a [`EstablishedHpkeChannel`] from an [`InitialMessage`] encrypted
-    /// by the other side.
+    /// Create an [`EstablishedHpkeChannel`] from an [`InitialMessage`]
+    /// encrypted by the other side.
     pub fn establish_channel(
         self,
         message: &InitialMessage,

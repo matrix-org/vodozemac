@@ -279,7 +279,7 @@ struct ActiveDoubleRatchet {
     /// ratchet key `T`<sub>`i`</sub>, this is `T`<sub>`i-1`</sub>.
     ///
     /// `None` means "unknown", either because this session has been restored
-    /// from a pickle which did not record the parent session key, or because
+    /// from a pickle which did not record the parent ratchet key, or because
     /// this is the first chain in the session.
     ///
     /// This is not required to implement the algorithm: it is maintained solely
