@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased] - ReleaseDate
 
+## [0.12.0] - 2026-12-02
+
 ### Features
 
 - **BREAKING** The `TryFrom<&str>` implementations for `olm::Message`,
