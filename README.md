@@ -50,7 +50,7 @@ To install add the following to your project's `Cargo.toml`:
 
 ```toml
 [dependencies]
-vodozemac = "0.11.2"
+vodozemac = "0.12.0"
 ```
 
 ## Security notes
