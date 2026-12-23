@@ -22,7 +22,7 @@ use crate::{
     hpke::{
         Aead, BidirectionalCreationResult, CreateResponseContext, Error, EstablishedHpkeChannel,
         InitialMessage, InitialResponse, Kdf, Kem, MATRIX_QR_LOGIN_INFO_PREFIX, Role,
-        UnidirectionalHkpeChannel,
+        UnidirectionalHpkeChannel,
     },
 };
 
@@ -49,7 +49,10 @@ impl HpkeSenderChannel {
     /// This method will use the `MATRIX_QR_CODE_LOGIN` info. If you are using
     /// this for a different purpose, consider using the
     /// [`HpkeSenderChannel::with_info()`] method.
-    #[allow(clippy::new_without_default)]
+    #[expect(
+        clippy::new_without_default,
+        reason = "`new()` generates fresh random keys, which a `Default` impl would hide"
+    )]
     pub fn new() -> Self {
         Self::with_info(MATRIX_QR_LOGIN_INFO_PREFIX)
     }
@@ -68,7 +71,7 @@ impl HpkeSenderChannel {
     ///
     /// After the channel has been established, we can encrypt messages to send
     /// to the other side. The other side uses the initial message to
-    /// establishes the same channel on its side.
+    /// establish the same channel on its side.
     #[cfg(feature = "getrandom")]
     pub fn establish_channel(
         self,
@@ -110,7 +113,7 @@ impl HpkeSenderChannel {
         let encapsulated_key = convert_encapsulated_key(encapsulated_key);
         let our_public_key = encapsulated_key;
 
-        let channel = UnidirectionalSenderChannel(UnidirectionalHkpeChannel {
+        let channel = UnidirectionalSenderChannel(UnidirectionalHpkeChannel {
             sender_context: context,
             application_info_prefix,
             our_public_key,
@@ -128,18 +131,18 @@ impl HpkeSenderChannel {
 fn convert_public_key(
     public_key: Curve25519PublicKey,
 ) -> <X25519HkdfSha256 as hpke::Kem>::PublicKey {
-    #[allow(clippy::expect_used)]
+    #[expect(clippy::expect_used, reason = "both types are 32-byte X25519 public keys")]
     <X25519HkdfSha256 as hpke::Kem>::PublicKey::from_bytes(public_key.as_bytes())
         .expect("Converting the Dalek public key to the HPKE public key should always work")
 }
 
-/// Convert a EncappedKey from the HPKE crate to our own Curve25519 public key
-/// type.
+/// Convert an `EncappedKey` from the HPKE crate to our own Curve25519 public
+/// key type.
 fn convert_encapsulated_key(
     encapsulated_key: <X25519HkdfSha256 as hpke::Kem>::EncappedKey,
 ) -> Curve25519PublicKey {
     let encapsulated_key = encapsulated_key.to_bytes();
-    #[allow(clippy::expect_used)]
+    #[expect(clippy::expect_used, reason = "both types are 32-byte X25519 public keys")]
     Curve25519PublicKey::from_slice(encapsulated_key.as_slice())
         .expect("Converting from the HPKE public key to the Dalek public key should always work")
 }
@@ -147,8 +150,8 @@ fn convert_encapsulated_key(
 /// The unidirectional HPKE sender channel.
 ///
 /// This channel is created when we seal the initial plaintext and we wait for
-/// the initial response. from the other side.
-pub struct UnidirectionalSenderChannel(UnidirectionalHkpeChannel<AeadCtxS<Aead, Kdf, Kem>>);
+/// the initial response from the other side.
+pub struct UnidirectionalSenderChannel(UnidirectionalHpkeChannel<AeadCtxS<Aead, Kdf, Kem>>);
 
 impl std::fmt::Debug for UnidirectionalSenderChannel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -172,7 +175,7 @@ impl UnidirectionalSenderChannel {
         message: &InitialResponse,
         aad: &[u8],
     ) -> Result<BidirectionalCreationResult<Vec<u8>>, Error> {
-        let Self(UnidirectionalHkpeChannel {
+        let Self(UnidirectionalHpkeChannel {
             sender_context,
             application_info_prefix,
             our_public_key,

@@ -42,7 +42,7 @@ impl InitialMessage {
         base64_encode(bytes)
     }
 
-    /// Attempt do decode a string into a [`InitialMessage`].
+    /// Attempt to decode a string into an [`InitialMessage`].
     pub fn decode(message: &str) -> Result<Self, MessageDecodeError> {
         let bytes = base64_decode(message)?;
 
@@ -58,7 +58,7 @@ impl InitialMessage {
         [encapsulated_key.to_bytes().as_slice(), ciphertext].concat()
     }
 
-    /// Attempt do decode a slice of bytes into a [`InitialMessage`].
+    /// Attempt to decode a slice of bytes into an [`InitialMessage`].
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, MessageDecodeError> {
         let (encapsulated_key, ciphertext) = decode_message_with_byte_prefix(bytes)?;
         let encapsulated_key = Curve25519PublicKey::from_bytes(encapsulated_key);
@@ -67,7 +67,7 @@ impl InitialMessage {
     }
 }
 
-/// The initial response, sent by the HPKE channel receiver.
+/// The initial response, sent by the HPKE channel recipient.
 ///
 /// This message embeds a random base nonce which the other side can use to
 /// establish bidirectional communication over a HPKE channel.
@@ -90,13 +90,13 @@ impl InitialResponse {
         base64_encode(bytes)
     }
 
-    /// Attempt do decode a string into a [`InitialResponse`].
+    /// Attempt to decode a string into an [`InitialResponse`].
     pub fn decode(message: &str) -> Result<Self, MessageDecodeError> {
         let bytes = base64_decode(message)?;
         Self::from_bytes(&bytes)
     }
 
-    /// Attempt do decode a slice of bytes into a [`InitialResponse`].
+    /// Attempt to decode a slice of bytes into an [`InitialResponse`].
     pub fn from_bytes(bytes: &[u8]) -> Result<Self, MessageDecodeError> {
         let (base_response_nonce, ciphertext) = decode_message_with_byte_prefix(bytes)?;
 
@@ -121,7 +121,7 @@ fn decode_message_with_byte_prefix(
         .ok_or(MessageDecodeError::MessageIncomplete)
 }
 
-/// An encrypted message a [`EstablishedHpkeChannel`] channel has sent.
+/// An encrypted message an [`EstablishedHpkeChannel`] has sent.
 #[derive(Debug)]
 pub struct Message {
     /// The ciphertext of the message.
@@ -136,7 +136,7 @@ impl Message {
         base64_encode(&self.ciphertext)
     }
 
-    /// Attempt do decode a base64 string into a [`Message`].
+    /// Attempt to decode a base64 string into a [`Message`].
     pub fn decode(message: &str) -> Result<Self, MessageDecodeError> {
         let ciphertext = base64_decode(message)?;
 

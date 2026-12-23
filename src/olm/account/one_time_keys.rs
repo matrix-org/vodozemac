@@ -129,8 +129,7 @@ impl OneTimeKeys {
         &self.private_keys
     }
 
-    #[allow(dead_code)]
-    #[cfg(any(test, feature = "libolm-compat"))]
+    #[cfg(any(all(test, feature = "getrandom"), feature = "libolm-compat"))]
     pub(crate) fn is_secret_key_published(&self, key_id: &KeyId) -> bool {
         !self.unpublished_public_keys.contains_key(key_id)
     }

@@ -22,12 +22,12 @@ pub enum MessageDecodeError {
     /// The message failed to be decoded because the message isn't long enough.
     #[error("The message doesn't contain enough bytes to be decoded")]
     MessageIncomplete,
-    /// The initial message could not have been decoded, the embedded Curve25519
+    /// The initial message could not be decoded, the embedded Curve25519
     /// key is malformed.
-    #[error("The embedded ephemeral Curve25519 key could not have been decoded: {0:?}")]
+    #[error("The embedded ephemeral Curve25519 key could not be decoded: {0:?}")]
     KeyError(#[from] KeyError),
     /// The ciphertext is not valid base64.
-    #[error("The ciphertext could not have been decoded from a base64 string: {0:?}")]
+    #[error("The ciphertext could not be decoded from a base64 string: {0:?}")]
     Base64(#[from] base64::DecodeError),
 }
 

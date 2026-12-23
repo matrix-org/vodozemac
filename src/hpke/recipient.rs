@@ -21,7 +21,7 @@ use crate::{
     hpke::{
         Aead, BidirectionalCreationResult, CreateResponseContext, Error, EstablishedHpkeChannel,
         InitialMessage, InitialResponse, Kdf, Kem, MATRIX_QR_LOGIN_INFO_PREFIX, RecipientContext,
-        Role, UnidirectionalHkpeChannel, response_context::AeadKeySize,
+        Role, UnidirectionalHpkeChannel, response_context::AeadKeySize,
     },
 };
 
@@ -64,7 +64,10 @@ impl HpkeRecipientChannel {
     /// This method will use the `MATRIX_QR_CODE_LOGIN` info. If you are using
     /// this for a different purpose, consider using the
     /// [`HpkeRecipientChannel::with_info()`] method.
-    #[allow(clippy::new_without_default)]
+    #[expect(
+        clippy::new_without_default,
+        reason = "`new()` generates fresh random keys, which a `Default` impl would hide"
+    )]
     #[cfg(feature = "getrandom")]
     pub fn new() -> Self {
         Self::with_info(MATRIX_QR_LOGIN_INFO_PREFIX)
@@ -94,8 +97,8 @@ impl HpkeRecipientChannel {
         Self { secret_key, public_key, application_info_prefix: info.to_owned() }
     }
 
-    /// Create a [`EstablishedHpkeChannel`] from an [`InitialMessage`] encrypted
-    /// by the other side.
+    /// Create an [`EstablishedHpkeChannel`] from an [`InitialMessage`]
+    /// encrypted by the other side.
     pub fn establish_channel(
         self,
         message: &InitialMessage,
@@ -119,7 +122,7 @@ impl HpkeRecipientChannel {
 
         let message = sender_context.open(ciphertext, aad).map_err(|_| Error::Decryption)?;
 
-        let channel = UnidirectionalRecipientChannel(UnidirectionalHkpeChannel {
+        let channel = UnidirectionalRecipientChannel(UnidirectionalHpkeChannel {
             application_info_prefix,
             sender_context,
             their_public_key,
@@ -146,7 +149,6 @@ impl HpkeRecipientChannel {
 fn convert_public_key(
     public_key: <X25519HkdfSha256 as hpke::Kem>::PublicKey,
 ) -> Curve25519PublicKey {
-    #[allow(clippy::expect_used)]
     Curve25519PublicKey::from_bytes(public_key.to_bytes().0)
 }
 
@@ -154,7 +156,7 @@ fn convert_public_key(
 fn convert_encapsulated_key(
     public_key: &Curve25519PublicKey,
 ) -> <X25519HkdfSha256 as hpke::Kem>::EncappedKey {
-    #[allow(clippy::expect_used)]
+    #[expect(clippy::expect_used, reason = "both types are 32-byte X25519 public keys")]
     <X25519HkdfSha256 as hpke::Kem>::EncappedKey::from_bytes(public_key.as_bytes())
         .expect("Converting to the HPKE EncappedKey type should never fail")
 }
@@ -164,7 +166,7 @@ fn convert_encapsulated_key(
 /// This channel is created when we open the initial message. It allows us to
 /// seal the initial response at which point the channel gets transformed into a
 /// fully established and bidirectional HPKE channel.
-pub struct UnidirectionalRecipientChannel(UnidirectionalHkpeChannel<AeadCtxR<Aead, Kdf, Kem>>);
+pub struct UnidirectionalRecipientChannel(UnidirectionalHpkeChannel<AeadCtxR<Aead, Kdf, Kem>>);
 
 impl std::fmt::Debug for UnidirectionalRecipientChannel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -205,7 +207,7 @@ impl UnidirectionalRecipientChannel {
         aad: &[u8],
         rng: &mut R,
     ) -> BidirectionalCreationResult<InitialResponse> {
-        let Self(UnidirectionalHkpeChannel {
+        let Self(UnidirectionalHpkeChannel {
             sender_context,
             their_public_key,
             our_public_key,
@@ -226,7 +228,10 @@ impl UnidirectionalRecipientChannel {
             &base_response_nonce,
         );
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "the first message sealed with a fresh context cannot overflow the sequence counter"
+        )]
         let ciphertext = response_context
             .seal(plaintext, aad)
             .expect("We should be able to seal the initial response");

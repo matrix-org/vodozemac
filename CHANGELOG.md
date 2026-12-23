@@ -8,27 +8,69 @@ All notable changes to this project will be documented in this file.
 
 ### Features
 
+- Add additive `*_with_rng` variants to every key-generation entry point
+  (`Account::new`, `Account::generate_one_time_keys`,
+  `Account::generate_fallback_key`, `Account::create_inbound_session`,
+  `Account::create_outbound_session`, `Account::to_dehydrated_device`,
+  `Session::encrypt`, `Session::decrypt`, `Session::next_message_key`,
+  `Sas::new`, `GroupSession::new`, `Ecies::new`, `Ecies::with_info`,
+  `PkEncryption::encrypt`, `HpkeRecipientChannel::new`,
+  `HpkeRecipientChannel::with_info`, `HpkeSenderChannel::establish_channel`,
+  `UnidirectionalRecipientChannel::establish_bidirectional_channel`, plus the
+  `Curve25519Keypair`/`Curve25519SecretKey`/`Ed25519Keypair`/
+  `Ed25519SecretKey`/`PkDecryption` constructors). These accept a
+  caller-supplied `impl CryptoRng` so randomness can be injected for
+  deterministic testing, reproducible builds and custom/hardware entropy
+  sources. The existing methods now use `SysRng` (the OS RNG) instead of the
+  thread-local RNG. ([#379](https://github.com/matrix-org/vodozemac/pull/379),
+  [#409](https://github.com/matrix-org/vodozemac/pull/409))
+
+## [0.12.0] - 2026-12-02
+
+### Features
+
 - **BREAKING** The `TryFrom<&str>` implementations for `olm::Message`,
   `PreKeyMessage`, `MegolmMessage`, `SessionKey`, and `ExportedSessionKey` have
   been changed to `FromStr` implementations.
   ([#433](https://github.com/matrix-org/vodozemac/pull/433))
 - The minimally supported Rust version was bumped to 1.96.0.
   ([#424](https://github.com/matrix-org/vodozemac/pull/424))
-- Add additive `*_with_rng` variants to every key-generation entry point
-  (`Account::new`, `Account::generate_one_time_keys`,
-  `Account::generate_fallback_key`, `Account::create_inbound_session`,
-  `Account::create_outbound_session`, `Account::generate_fallback_key`,
-  `Account::to_dehydrated_device`, `Account::generate_one_time_keys`,
-  `Session::encrypt`, `Sas::new`, `GroupSession::new`, `Ecies::new`,
-  `Ecies::with_info`, `PkEncryption::encrypt`, `HpkeRecipientChannel::new`,
-  `HpkeRecipientChannel::with_info`, `HpkeSenderChannel::establish_channel`,
-  `UnidirectionalRecipientChannel::establish_bidirectional_channel`,
-  plus the `Curve25519Keypair`/`Curve25519SecretKey`/`Ed25519Keypair`/
-  `Ed25519SecretKey`/`PkDecryption` constructors).
-  These accept a caller-supplied `impl CryptoRng` so randomness can be injected
-  for deterministic testing, reproducible builds and custom/hardware entropy
-  sources. The existing methods now use `OsRng` instead of the thread-local RNG.
-  ([#379](https://github.com/matrix-org/vodozemac/pull/379))
+- Add `Session::from_root_key_material_inbound()`, behind the `low-level-api`
+  feature, the receiving counterpart of `Session::from_root_key_material()`. It
+  builds the session that decrypts the first messages of a sender whose root
+  and chain keys were derived outside of Olm.
+  ([#442](https://github.com/matrix-org/vodozemac/pull/442))
+- Add `Account::curve25519_secret_key()` and `Account::find_one_time_key()`,
+  behind the `low-level-api` feature, so that a handshake run outside of Olm can
+  use the account's identity key and its one-time or fallback keys.
+  ([#442](https://github.com/matrix-org/vodozemac/pull/442))
+
+## [0.11.2] - 2026-11-05
+
+### Security fixes
+
+- Fix a panic in `Ed25519PublicKey::from_base64()` and
+  `Ed25519SecretKey::from_base64()` when decoding malformed input. Previously,
+  both functions panicked if the input decoded to 31 or 33 bytes instead of the
+  expected 32.
+  ([#453](https://github.com/matrix-org/vodozemac/pull/453)) (Medium,
+  [GHSA-pqp6-f7wc-6498](https://github.com/matrix-org/vodozemac/security/advisories/GHSA-pqp6-f7wc-6498))
+- Enable the `zeroize` feature on the RustCrypto crates that vodozemac depends
+  on. Without it, sensitive data in those crates was not fully zeroized.
+  ([#448](https://github.com/matrix-org/vodozemac/pull/448)) (Low,
+  [GHSA-mxcm-mrw6-c446](https://github.com/matrix-org/vodozemac/security/advisories/GHSA-mxcm-mrw6-c446))
+- Zeroize the output of the Olm root key ratchet after use. Previously, each
+  ratchet step left a copy of the new root key and chain key in freed heap
+  memory.
+  ([#446](https://github.com/matrix-org/vodozemac/pull/446)) (Low,
+  [GHSA-v27v-f96q-qhjq](https://github.com/matrix-org/vodozemac/security/advisories/GHSA-v27v-f96q-qhjq))
+
+### Bug fixes
+
+- Expand the per-message Olm and Megolm cipher keys directly into a
+  heap-allocated value instead of using an intermediate stack value, which
+  could leave key material behind on the stack.
+  ([#447](https://github.com/matrix-org/vodozemac/pull/447))
 
 ## [0.11.1] - 2026-09-30
 

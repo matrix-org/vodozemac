@@ -12,8 +12,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#![allow(unused_assignments)]
-
 //! Implementation of an integrated encryption scheme.
 //!
 //! This module implements
@@ -179,7 +177,10 @@ impl Ecies {
     /// This method will use the `MATRIX_QR_CODE_LOGIN` info. If you are using
     /// this for a different purpose, consider using the [`Ecies::with_info()`]
     /// method.
-    #[allow(clippy::new_without_default)]
+    #[expect(
+        clippy::new_without_default,
+        reason = "`new()` generates fresh random keys, which a `Default` impl would hide"
+    )]
     #[cfg(feature = "getrandom")]
     pub fn new() -> Self {
         Self::with_info(MATRIX_QR_LOGIN_INFO_PREFIX)
@@ -222,7 +223,7 @@ impl Ecies {
     ///
     /// After the channel has been established, we can encrypt messages to send
     /// to the other side. The other side uses the initial message to
-    /// establishes the same channel on its side.
+    /// establish the same channel on its side.
     pub fn establish_outbound_channel(
         self,
         their_public_key: Curve25519PublicKey,
@@ -250,7 +251,7 @@ impl Ecies {
         }
     }
 
-    /// Create a [`EstablishedEcies`] from an [`InitialMessage`] encrypted by
+    /// Create an [`EstablishedEcies`] from an [`InitialMessage`] encrypted by
     /// the other side.
     pub fn establish_inbound_channel(
         self,
@@ -355,10 +356,12 @@ impl EstablishedEcies {
 
         let info = Self::get_check_code_info(info, role, our_public_key, their_public_key);
 
-        #[allow(clippy::expect_used)]
-        kdf.expand(info.as_bytes(), bytes.as_mut_slice()).expect(
-            "We should be able to expand the 32-byte long shared secret into a 32 byte key.",
-        );
+        #[expect(
+            clippy::expect_used,
+            reason = "HKDF-SHA512 can expand up to 16320 bytes and we request 2"
+        )]
+        kdf.expand(info.as_bytes(), bytes.as_mut_slice())
+            .expect("We should be able to expand the shared secret into a 2-byte check code.");
 
         CheckCode { bytes }
     }
@@ -367,7 +370,10 @@ impl EstablishedEcies {
         let mut key = Box::new([0u8; 32]);
         let kdf: Hkdf<Sha512> = Hkdf::new(None, shared_secret.as_bytes());
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HKDF-SHA512 can expand up to 16320 bytes and we request 32"
+        )]
         kdf.expand(info.as_bytes(), key.as_mut_slice()).expect(
             "We should be able to expand the 32-byte long shared secret into a 32 byte key.",
         );
@@ -463,13 +469,11 @@ impl EstablishedEcies {
     }
 
     fn encryption_key(&self) -> &Chacha20Key {
-        #[allow(deprecated)]
-        Chacha20Key::from_slice(self.encryption_key.as_slice())
+        Chacha20Key::cast_from_core(&self.encryption_key)
     }
 
     fn decryption_key(&self) -> &Chacha20Key {
-        #[allow(deprecated)]
-        Chacha20Key::from_slice(self.decryption_key.as_slice())
+        Chacha20Key::cast_from_core(&self.decryption_key)
     }
 
     /// Encrypt the given plaintext using this [`EstablishedEcies`] session.
@@ -477,7 +481,10 @@ impl EstablishedEcies {
         let nonce = self.encryption_nonce.get();
 
         let cipher = ChaCha20Poly1305::new(self.encryption_key());
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "ChaCha20-Poly1305 only rejects plaintexts larger than 256 GiB"
+        )]
         let ciphertext = cipher.encrypt(&nonce, plaintext).expect(
             "We should always be able to encrypt a message since we provide the correct nonce",
         );
@@ -636,7 +643,6 @@ mod test {
             "After the first nonce is returned, the counter should have been incremented"
         );
 
-        #[allow(deprecated)]
         let first = first.as_slice();
         assert_eq!(first, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
@@ -647,7 +653,6 @@ mod test {
             "After the first nonce is returned, the counter should have been incremented"
         );
 
-        #[allow(deprecated)]
         let second = second.as_slice();
         assert_eq!(second, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     }

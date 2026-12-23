@@ -56,7 +56,7 @@ impl PreKeyMessage {
     }
 
     /// The long term identity key of the sender of the message. Should be used
-    /// to establish a [`Session`]
+    /// to establish a [`Session`].
     ///
     /// [`Session`]: crate::olm::Session
     pub const fn identity_key(&self) -> Curve25519PublicKey {
@@ -86,7 +86,7 @@ impl PreKeyMessage {
         &self.message
     }
 
-    /// Try to decode the given byte slice as a Olm [`Message`].
+    /// Try to decode the given byte slice as an Olm [`Message`].
     ///
     /// The expected format of the byte array is described in the
     /// [`PreKeyMessage::to_bytes()`] method.
@@ -128,7 +128,7 @@ impl PreKeyMessage {
         encode_protobuf_message(message, Self::VERSION)
     }
 
-    /// Try to decode the given string as a Olm [`PreKeyMessage`].
+    /// Try to decode the given string as an Olm [`PreKeyMessage`].
     ///
     /// The string needs to be a base64 encoded byte array that follows the
     /// format described in the [`PreKeyMessage::to_bytes()`] method.

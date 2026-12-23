@@ -14,11 +14,12 @@
 
 //! ☣️  Compat support for libolm's PkEncryption and PkDecryption
 //!
-//! This implements the `m.megolm_backup.v1.curve25519-aes-sha2` described in
-//! the Matrix [spec]. This is a hybrid encryption scheme utilizing Curve25519
-//! and AES-CBC. X25519 ECDH is performed between an ephemeral key pair and a
-//! long-lived backup key pair to establish a shared secret, from which
-//! symmetric encryption and message authentication (MAC) keys are derived.
+//! This implements the `m.megolm_backup.v1.curve25519-aes-sha2` algorithm
+//! described in the Matrix [spec]. This is a hybrid encryption scheme utilizing
+//! Curve25519 and AES-CBC. X25519 ECDH is performed between an ephemeral key
+//! pair and a long-lived backup key pair to establish a shared secret, from
+//! which symmetric encryption and message authentication (MAC) keys are
+//! derived.
 //!
 //! **WARNING**: Please note the algorithm contains a critical flaw and does not
 //! provide authentication of the ciphertext.
@@ -204,7 +205,7 @@ impl PkDecryption {
     /// Pickle a [`PkDecryption`] into a libolm pickle format.
     ///
     /// This pickle can be restored using the
-    /// `[PkDecryption::from_libolm_pickle]` method, or can be used in the
+    /// [`PkDecryption::from_libolm_pickle`] method, or can be used in the
     /// [`libolm`] C library.
     ///
     /// The pickle will be encrypted using the pickle key.
@@ -249,7 +250,10 @@ impl PkDecryption {
         let expanded_keys = ExpandedKeys::new_helper(shared_secret.as_bytes(), b"");
         let cipher_keys = CipherKeys::from_expanded_keys(expanded_keys);
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HMAC accepts keys of any length, so creating it cannot fail"
+        )]
         let hmac = HmacSha256::new_from_slice(cipher_keys.mac_key())
             .expect("We should be able to create a Hmac object from a 32 byte key");
 
@@ -340,7 +344,10 @@ impl PkEncryption {
         let cipher = Aes256CbcEnc::new(cipher_keys.aes_key(), cipher_keys.iv());
         let ciphertext = cipher.encrypt_padded_vec::<Pkcs7>(message);
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HMAC accepts keys of any length, so creating it cannot fail"
+        )]
         let hmac = HmacSha256::new_from_slice(cipher_keys.mac_key())
             .expect("We should be able to create a Hmac object from a 32 byte key");
 

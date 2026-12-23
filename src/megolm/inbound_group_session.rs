@@ -63,15 +63,15 @@ pub enum DecryptionError {
 
     /// The length of the message authentication code of the message did not
     /// match our expected length.
-    #[error("Failed decrypting Olm message, invalid MAC length: expected {0}, got {1}")]
+    #[error("Failed decrypting Megolm message, invalid MAC length: expected {0}, got {1}")]
     InvalidMACLength(usize, usize),
 
     /// The ciphertext of the message isn't padded correctly.
     #[error("Failed decrypting Megolm message, invalid padding")]
     InvalidPadding(#[from] UnpadError),
 
-    /// The session is missing the correct message key to decrypt the message,
-    /// The Session has been ratcheted forwards and the message key isn't
+    /// The session is missing the correct message key to decrypt the message;
+    /// the session has been ratcheted forwards and the message key isn't
     /// available anymore.
     #[error(
         "The message was encrypted using an unknown message index, \
@@ -181,7 +181,10 @@ impl InboundGroupSession {
         //
         // After that we compare the raw ratchet bytes in constant time.
 
-        #[allow(clippy::unreachable)]
+        #[expect(
+            clippy::unreachable,
+            reason = "one session's first known index is always reachable by ratcheting the other"
+        )]
         if self.config != other.config || self.signing_key != other.signing_key {
             // Short circuit if session configs differ or the signing keys
             // differ. This is comparing public key material.
@@ -469,11 +472,7 @@ mod libolm_compat {
         type Error = crate::LibolmPickleError;
 
         fn try_from(pickle: Pickle) -> Result<Self, Self::Error> {
-            // Removing the borrow doesn't work and clippy complains about
-            // this on nightly.
-            #[allow(clippy::needless_borrow)]
             let initial_ratchet = (&pickle.initial_ratchet).into();
-            #[allow(clippy::needless_borrow)]
             let latest_ratchet = (&pickle.latest_ratchet).into();
             let signing_key = Ed25519PublicKey::from_slice(&pickle.signing_key)?;
             let signing_key_verified = pickle.signing_key_verified;
@@ -496,7 +495,6 @@ mod libolm_compat {
 pub struct InboundGroupSessionPickle {
     initial_ratchet: Ratchet,
     signing_key: Ed25519PublicKey,
-    #[allow(dead_code)]
     signing_key_verified: bool,
     #[serde(default = "default_config")]
     config: SessionConfig,

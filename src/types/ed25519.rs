@@ -218,7 +218,7 @@ impl Default for Ed25519Keypair {
 pub struct Ed25519SecretKey(Box<SigningKey>);
 
 impl Ed25519SecretKey {
-    /// The number of bytes a Ed25519 secret key has.
+    /// The number of bytes an Ed25519 secret key has.
     pub const LENGTH: usize = ed25519_dalek::SECRET_KEY_LENGTH;
 
     const BASE64_LENGTH: usize = 43;
@@ -257,7 +257,7 @@ impl Ed25519SecretKey {
         Box::new(self.0.to_bytes())
     }
 
-    /// Try to create a `Ed25519SecretKey` from a slice of bytes.
+    /// Try to create an `Ed25519SecretKey` from a slice of bytes.
     pub fn from_slice(bytes: &[u8; 32]) -> Self {
         Self(Box::new(SigningKey::from_bytes(bytes)))
     }
@@ -278,7 +278,7 @@ impl Ed25519SecretKey {
         ret
     }
 
-    /// Try to create a `Ed25519SecretKey` from a base64 encoded string.
+    /// Try to create an `Ed25519SecretKey` from a base64 encoded string.
     pub fn from_base64(input: &str) -> Result<Self, crate::KeyError> {
         if input.len() != Self::BASE64_LENGTH && input.len() != Self::PADDED_BASE64_LENGTH {
             Err(crate::KeyError::InvalidKeyLength {
@@ -296,14 +296,23 @@ impl Ed25519SecretKey {
                 base64ct::Base64::decode_vec(input)?
             };
 
-            let mut key_bytes = [0u8; 32];
-            key_bytes.copy_from_slice(&bytes);
-            let key = Self::from_slice(&key_bytes);
+            let result = if bytes.len() == ed25519_dalek::SECRET_KEY_LENGTH {
+                let mut key_bytes = [0u8; ed25519_dalek::SECRET_KEY_LENGTH];
+                key_bytes.copy_from_slice(&bytes);
+                let key = Self::from_slice(&key_bytes);
+                key_bytes.zeroize();
+
+                Ok(key)
+            } else {
+                Err(crate::KeyError::InvalidKeyLength {
+                    key_type: "Ed25519",
+                    expected_length: ed25519_dalek::SECRET_KEY_LENGTH,
+                    length: bytes.len(),
+                })
+            };
 
             bytes.zeroize();
-            key_bytes.zeroize();
-
-            Ok(key)
+            result
         }
     }
 
@@ -372,13 +381,13 @@ impl SecretKeys {
 pub struct Ed25519PublicKey(VerifyingKey);
 
 impl Ed25519PublicKey {
-    /// The number of bytes a Ed25519 public key has.
+    /// The number of bytes an Ed25519 public key has.
     pub const LENGTH: usize = PUBLIC_KEY_LENGTH;
 
     const BASE64_LENGTH: usize = 43;
     const PADDED_BASE64_LENGTH: usize = 44;
 
-    /// Try to create a `Ed25519PublicKey` from a slice of bytes.
+    /// Try to create an `Ed25519PublicKey` from a slice of bytes.
     pub fn from_slice(bytes: &[u8; 32]) -> Result<Self, crate::KeyError> {
         Ok(Self(VerifyingKey::from_bytes(bytes).map_err(SignatureError::from)?))
     }
@@ -388,7 +397,7 @@ impl Ed25519PublicKey {
         self.0.as_bytes()
     }
 
-    /// Instantiate a Ed25519PublicKey public key from an unpadded base64
+    /// Instantiate an `Ed25519PublicKey` from an unpadded base64
     /// representation.
     pub fn from_base64(input: &str) -> Result<Self, crate::KeyError> {
         if input.len() != Self::BASE64_LENGTH && input.len() != Self::PADDED_BASE64_LENGTH {
@@ -399,19 +408,27 @@ impl Ed25519PublicKey {
             })
         } else {
             let mut bytes = base64_decode(input)?;
-            let mut key_bytes = [0u8; 32];
+            let mut key_bytes = [0u8; Self::LENGTH];
 
-            key_bytes.copy_from_slice(&bytes);
-            let key = Self::from_slice(&key_bytes);
+            if bytes.len() == Self::LENGTH {
+                key_bytes.copy_from_slice(&bytes);
+                let key = Self::from_slice(&key_bytes);
 
-            bytes.zeroize();
-            key_bytes.zeroize();
+                bytes.zeroize();
+                key_bytes.zeroize();
 
-            key
+                key
+            } else {
+                Err(crate::KeyError::InvalidKeyLength {
+                    key_type: "Ed25519",
+                    expected_length: Self::LENGTH,
+                    length: bytes.len(),
+                })
+            }
         }
     }
 
-    /// Serialize a Ed25519PublicKey public key to an unpadded base64
+    /// Serialize an `Ed25519PublicKey` to an unpadded base64
     /// representation.
     pub fn to_base64(&self) -> String {
         base64_encode(self.as_bytes())
@@ -428,8 +445,8 @@ impl Ed25519PublicKey {
         Ok(self.0.verify_strict(message, &signature.0)?)
     }
 
+    /// Fuzzing-only stub of verify().
     #[cfg(fuzzing)]
-    #[allow(missing_docs)]
     pub fn verify(
         &self,
         _message: &[u8],
@@ -458,15 +475,15 @@ impl std::fmt::Debug for Ed25519PublicKey {
 pub struct Ed25519Signature(pub(crate) Signature);
 
 impl Ed25519Signature {
-    /// The number of bytes a Ed25519 signature has.
+    /// The number of bytes an Ed25519 signature has.
     pub const LENGTH: usize = SIGNATURE_LENGTH;
 
-    /// Try to create a `Ed25519Signature` from a slice of bytes.
+    /// Try to create an `Ed25519Signature` from a slice of bytes.
     pub fn from_slice(bytes: &[u8]) -> Result<Self, SignatureError> {
         Ok(Self(Signature::try_from(bytes)?))
     }
 
-    /// Try to create a `Ed25519Signature` from an unpadded base64
+    /// Try to create an `Ed25519Signature` from an unpadded base64
     /// representation.
     pub fn from_base64(signature: &str) -> Result<Self, SignatureError> {
         Ok(Self(Signature::try_from(base64_decode(signature)?.as_slice())?))
@@ -554,6 +571,24 @@ mod tests {
     }
 
     #[test]
+    fn base_64_decoding_too_long_unpadded_secret_key_fails() {
+        let base64 = "MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTEE";
+        assert!(matches!(
+            Ed25519SecretKey::from_base64(base64),
+            Err(KeyError::InvalidKeyLength { expected_length: 32, length: 33, .. })
+        ));
+    }
+
+    #[test]
+    fn base_64_decoding_too_short_unpadded_secret_key_fails() {
+        let base64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+        assert!(matches!(
+            Ed25519SecretKey::from_base64(base64),
+            Err(KeyError::InvalidKeyLength { expected_length: 32, length: 31, .. })
+        ));
+    }
+
+    #[test]
     fn base64_decoding_incorrect_num_of_bytes_fails_for_secret_key() {
         assert!(matches!(
             Ed25519SecretKey::from_base64("foo"),
@@ -588,6 +623,24 @@ mod tests {
             Ed25519PublicKey::from_base64("foo"),
             Err(KeyError::InvalidKeyLength { .. })
         );
+    }
+
+    #[test]
+    fn base_64_decoding_too_long_unpadded_public_key_fails() {
+        let base64 = "b29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb288";
+        assert_matches!(
+            Ed25519PublicKey::from_base64(base64),
+            Err(KeyError::InvalidKeyLength { expected_length: 32, length: 33, .. })
+        )
+    }
+
+    #[test]
+    fn base_64_decoding_too_short_unpadded_public_key_fails() {
+        let base64 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+        assert_matches!(
+            Ed25519PublicKey::from_base64(base64),
+            Err(KeyError::InvalidKeyLength { expected_length: 32, length: 31, .. })
+        )
     }
 
     #[test]

@@ -155,7 +155,7 @@ fn with_rng_session_interoperates_with_default_account() {
 /// Build a fully deterministic Alice session that has received one reply from
 /// Bob, so its sending ratchet is *inactive*: the next `encrypt` performs a
 /// genuine Diffie-Hellman ratchet advance and therefore consumes RNG bytes.
-#[allow(clippy::expect_used, clippy::panic)]
+#[expect(clippy::expect_used, reason = "test helper")]
 fn alice_ready_to_advance() -> Session {
     let mut bob = Account::new_with_rng(&mut seeded(30));
     let bob_otk =

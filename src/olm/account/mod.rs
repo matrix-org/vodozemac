@@ -50,7 +50,7 @@ use crate::{
 
 const PUBLIC_MAX_ONE_TIME_KEYS: usize = 50;
 
-/// Error describing failure modes when creating a Olm [`Session`] from an
+/// Error describing failure modes when creating an Olm [`Session`] from an
 /// incoming Olm message.
 #[derive(Error, Debug)]
 pub enum SessionCreationError {
@@ -60,7 +60,7 @@ pub enum SessionCreationError {
     #[error("The pre-key message contained an unknown one-time key: {0}")]
     MissingOneTimeKey(Curve25519PublicKey),
     /// The pre-key message contains a Curve25519 identity key that doesn't
-    /// match to the identity key that was given.
+    /// match the identity key that was given.
     #[error(
         "The given identity key doesn't match the one in the pre-key message: \
         expected {0}, got {1}"
@@ -101,7 +101,7 @@ pub enum SessionCreationError {
 pub struct IdentityKeys {
     /// The Ed25519 key, used for signing.
     pub ed25519: Ed25519PublicKey,
-    /// The Curve25519 key, used for to establish shared secrets.
+    /// The Curve25519 key, used to establish shared secrets.
     pub curve25519: Curve25519PublicKey,
 }
 
@@ -267,10 +267,44 @@ impl Account {
 
     /// Try to find a [`Curve25519SecretKey`] that forms a pair with the given
     /// [`Curve25519PublicKey`].
-    fn find_one_time_key(&self, public_key: &Curve25519PublicKey) -> Option<&Curve25519SecretKey> {
+    fn find_one_time_key_impl(
+        &self,
+        public_key: &Curve25519PublicKey,
+    ) -> Option<&Curve25519SecretKey> {
         self.one_time_keys
             .get_secret_key(public_key)
             .or_else(|| self.fallback_keys.get_secret_key(public_key))
+    }
+
+    /// hazmat: the secret half of the account's long-term Curve25519 identity
+    /// key, for a caller-run handshake that agrees keys with the same identity
+    /// Olm's 3DH uses (a Noise handshake, a hybrid post-quantum KEM) and then
+    /// feeds the result to [`Session::from_root_key_material`] or
+    /// [`Session::from_root_key_material_inbound`]. Never expose or persist
+    /// it outside such a derivation.
+    #[cfg(feature = "low-level-api")]
+    pub const fn curve25519_secret_key(&self) -> &Curve25519SecretKey {
+        self.diffie_hellman_key.secret_key()
+    }
+
+    /// hazmat: find the secret half of one of the account's one-time keys,
+    /// or of its current or previous fallback key, by its public key, for the
+    /// responder of a caller-run handshake (see
+    /// [`Account::curve25519_secret_key`]).
+    ///
+    /// Every one-time key the account holds is searched, whether or not it
+    /// has been marked as published yet. Returns `None` if the account holds
+    /// no such key.
+    ///
+    /// The key stays in the account: a one-time key the handshake has used up
+    /// is removed with [`Account::remove_one_time_key`] afterwards, as
+    /// [`Account::create_inbound_session`] does itself.
+    #[cfg(feature = "low-level-api")]
+    pub fn find_one_time_key(
+        &self,
+        public_key: &Curve25519PublicKey,
+    ) -> Option<&Curve25519SecretKey> {
+        self.find_one_time_key_impl(public_key)
     }
 
     /// Remove a one-time key that has previously been published but not yet
@@ -350,7 +384,7 @@ impl Account {
             // was used to create the session that encrypted it.
             let public_otk = pre_key_message.one_time_key();
             let private_otk = self
-                .find_one_time_key(&public_otk)
+                .find_one_time_key_impl(&public_otk)
                 .ok_or(SessionCreationError::MissingOneTimeKey(public_otk))?;
 
             // Construct a 3DH shared secret from the various curve25519 keys.
@@ -394,12 +428,12 @@ impl Account {
         }
     }
 
-    /// Generates the supplied number of one time keys.
+    /// Generates the supplied number of one-time keys.
     /// Returns the public parts of the one-time keys that were created and
     /// discarded.
     ///
     /// Our one-time key store inside the [`Account`] has a limited amount of
-    /// places for one-time keys, If we try to generate new ones while the store
+    /// places for one-time keys. If we try to generate new ones while the store
     /// is completely populated, the oldest one-time keys will get discarded
     /// to make place for new ones.
     #[cfg(feature = "getrandom")]
@@ -429,8 +463,8 @@ impl Account {
 
     /// Get the number of one-time keys we have stored locally.
     ///
-    /// This will be equal or greater to the number of one-time keys we have
-    /// published. Each time a new [`Session`] is created using the
+    /// This will be equal to or greater than the number of one-time keys we
+    /// have published. Each time a new [`Session`] is created using the
     /// [`Account::create_inbound_session()`] a one-time key will be used up
     /// and removed.
     pub fn stored_one_time_key_count(&self) -> usize {
@@ -729,8 +763,6 @@ pub struct AccountPickle {
     fallback_keys: FallbackKeys,
 }
 
-/// A format suitable for serialization which implements [`serde::Serialize`]
-/// and [`serde::Deserialize`]. Obtainable by calling [`Account::pickle`].
 impl AccountPickle {
     /// Serialize and encrypt the pickle using the given key.
     ///
@@ -1157,7 +1189,7 @@ mod test {
             .copied()
             .expect("Should have an unpublished one-time key");
         let secret_key_bytes = alice
-            .find_one_time_key(&public_key)
+            .find_one_time_key_impl(&public_key)
             .expect("Should find secret key for public one-time key")
             .to_bytes();
         let removed_key_bytes = alice
@@ -1560,12 +1592,50 @@ mod test {
         let account_with_expanded_key = Account::from_libolm_pickle(&pickle, key)?;
 
         // The clone is needed since we're later on using the account.
-        #[allow(clippy::redundant_clone)]
         let signing_key_clone = account_with_expanded_key.signing_key.clone();
         signing_key_clone.sign("You met with a terrible fate, haven’t you?".as_bytes());
         account_with_expanded_key.sign("You met with a terrible fate, haven’t you?".as_bytes());
 
         Ok(())
+    }
+
+    #[test]
+    #[cfg(feature = "low-level-api")]
+    fn secret_keys_for_a_caller_run_handshake() {
+        use crate::Curve25519PublicKey;
+
+        let mut account = Account::new();
+        assert_eq!(
+            Curve25519PublicKey::from(account.curve25519_secret_key()),
+            account.curve25519_key()
+        );
+
+        account.generate_one_time_keys(2);
+        let fallback_key = account.generate_fallback_key();
+        assert!(fallback_key.is_none(), "the first fallback key replaces none");
+        let mut keys: Vec<_> = account.one_time_keys().into_values().collect();
+        keys.extend(account.fallback_key().into_values());
+        assert_eq!(keys.len(), 3);
+
+        // Keys are found whether or not they have been published yet.
+        for public_key in &keys {
+            let secret_key = account.find_one_time_key(public_key).expect("an unpublished key");
+            assert_eq!(Curve25519PublicKey::from(secret_key), *public_key);
+        }
+        account.mark_keys_as_published();
+        for public_key in &keys {
+            let secret_key = account.find_one_time_key(public_key).expect("a published key");
+            assert_eq!(Curve25519PublicKey::from(secret_key), *public_key);
+        }
+
+        // The previous fallback key still answers once a new one replaces it.
+        let previous = *keys.last().unwrap();
+        account.generate_fallback_key();
+        let secret_key = account.find_one_time_key(&previous).expect("the previous fallback key");
+        assert_eq!(Curve25519PublicKey::from(secret_key), previous);
+
+        // A key the account never made has no secret here.
+        assert!(account.find_one_time_key(&Account::new().curve25519_key()).is_none());
     }
 
     #[test]

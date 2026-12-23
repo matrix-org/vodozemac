@@ -18,7 +18,7 @@
 //! key agreement handshake. A core part of key agreement in [ZRTP] is the
 //! *hash commitment*: the party that begins the key sharing process sends
 //! a *hash* of their part of the Diffie-Hellman exchange but does not send the
-//! part itself exchange until they had received the other party’s part.
+//! part itself until they have received the other party’s part.
 //!
 //! The verification process can be used to verify the Ed25519 identity key of
 //! an [`Account`].
@@ -134,7 +134,7 @@ impl std::fmt::Debug for EstablishedSas {
     }
 }
 
-/// Bytes generated from an shared secret that can be used as the short auth
+/// Bytes generated from a shared secret that can be used as the short auth
 /// string.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SasBytes {
@@ -142,8 +142,8 @@ pub struct SasBytes {
 }
 
 impl SasBytes {
-    /// Get the index of 7 emojis that can be presented to users to perform the
-    /// key verification
+    /// Get the indices of 7 emojis that can be presented to users to perform
+    /// the key verification.
     ///
     /// The table that maps the index to an emoji can be found in the [spec].
     ///
@@ -153,7 +153,7 @@ impl SasBytes {
     }
 
     /// Get the three decimal numbers that can be presented to users to perform
-    /// the key verification, as described in the [spec]
+    /// the key verification, as described in the [spec].
     ///
     /// [spec]: https://spec.matrix.org/unstable/client-server-api/#sas-method-emoji
     pub fn decimals(&self) -> (u16, u16, u16) {
@@ -282,7 +282,10 @@ impl EstablishedSas {
     /// use the same info string.
     pub fn bytes(&self, info: &str) -> SasBytes {
         let mut bytes = [0u8; 6];
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HKDF-SHA256 can expand up to 8160 bytes and we request 6"
+        )]
         let byte_vec =
             self.bytes_raw(info, 6).expect("HKDF should always be able to generate 6 bytes");
 
@@ -312,9 +315,8 @@ impl EstablishedSas {
     /// Calculate a MAC for the given input using the info string as additional
     /// data.
     ///
-    ///
     /// This should be used to calculate a MAC of the ed25519 identity key of an
-    /// [`Account`]
+    /// [`Account`].
     ///
     /// The MAC is returned as a base64 encoded string.
     ///
@@ -416,7 +418,10 @@ impl EstablishedSas {
         let mut mac_key = Box::new([0u8; 32]);
         let hkdf = self.get_hkdf();
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HKDF-SHA256 can expand up to 8160 bytes and we request 32"
+        )]
         hkdf.expand(info.as_bytes(), mac_key.as_mut_slice())
             .expect("We should be able to expand the shared SAS secret into a MAC key");
 
@@ -426,7 +431,10 @@ impl EstablishedSas {
     fn get_mac(&self, info: &str) -> Hmac<Sha256> {
         let mac_key = self.get_mac_key(info);
 
-        #[allow(clippy::expect_used)]
+        #[expect(
+            clippy::expect_used,
+            reason = "HMAC accepts keys of any length, so creating it cannot fail"
+        )]
         Hmac::<Sha256>::new_from_slice(mac_key.as_slice())
             .expect("We should be able to create a HMAC object from a 32-byte slice")
     }
